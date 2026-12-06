@@ -13,7 +13,12 @@ from app.backend.models.inventory import Inventory
 from app.backend.models.item import Item
 from app.backend.models.item_group import ItemGroup
 from app.backend.models.item_line import ItemLine
-from app.backend.models.item_type import ItemType
+from app.backend.models.item_type import (
+    ItemType,
+    ItemTypeCreate,
+    ItemTypeRead,
+    ItemTypeUpdate,
+)
 from app.backend.models.location import Location
 from app.backend.models.order import Order
 from app.backend.models.order_item import OrderItem
@@ -39,6 +44,9 @@ __all__ = [
     "ItemGroup",
     "ItemLine",
     "ItemType",
+    "ItemTypeCreate",
+    "ItemTypeRead",
+    "ItemTypeUpdate",
     "Location",
     "Order",
     "OrderItem",
