@@ -24,7 +24,12 @@ from app.backend.models.order import Order
 from app.backend.models.order_item import OrderItem
 from app.backend.models.shipment import Shipment
 from app.backend.models.shipment_item import ShipmentItem
-from app.backend.models.supplier import Supplier
+from app.backend.models.supplier import (
+    Supplier,
+    SupplierCreate,
+    SupplierRead,
+    SupplierUpdate,
+)
 from app.backend.models.transfer import Transfer
 from app.backend.models.transfer_item import TransferItem
 from app.backend.models.warehouse import (
@@ -57,6 +62,9 @@ __all__ = [
     "Shipment",
     "ShipmentItem",
     "Supplier",
+    "SupplierCreate",
+    "SupplierRead",
+    "SupplierUpdate",
     "Transfer",
     "TransferItem",
     "User",

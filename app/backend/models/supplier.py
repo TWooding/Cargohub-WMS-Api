@@ -36,3 +36,32 @@ class Supplier(SupplierBase, table=True):
             onupdate=func.now(),
         ),
     )
+
+
+class SupplierCreate(SupplierBase):
+    """Request body for POST."""
+
+    contact_phone: str
+
+
+class SupplierUpdate(SQLModel):
+    """Request body for PUT: every field optional."""
+
+    code: str | None = None
+    name: str | None = None
+    address: str | None = None
+    city: str | None = None
+    zip_code: str | None = None
+    province: str | None = None
+    country: str | None = None
+    contact_name: str | None = None
+    contact_phone: str | None = None
+    reference: str | None = None
+
+
+class SupplierRead(SupplierBase):
+    """Response body."""
+
+    id: int
+    created_at: datetime
+    updated_at: datetime
