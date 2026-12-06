@@ -1,0 +1,55 @@
+"""In-memory test doubles voor de repository-laag."""
+
+import copy
+from collections.abc import Mapping
+from typing import Any
+
+
+class FakeRepository:
+    """Gedraagt zich als ``SqlRepository``, maar houdt records in een dict."""
+
+    def __init__(self, records: list[Any] | None = None):
+        self.records: dict[int, Any] = {}
+        self._next_id = 1
+        for record in records or []:
+            self.add(record)
+
+    @staticmethod
+    def _matches(record: Any, filters: Mapping[str, Any]) -> bool:
+        return all(getattr(record, k) == v for k, v in filters.items())
+
+    def get(self, record_id: int) -> Any | None:
+        return self.records.get(record_id)
+
+    def list(self, offset: int = 0, limit: int = 100, **filters: Any) -> list[Any]:
+        rows = [r for _, r in sorted(self.records.items()) if self._matches(r, filters)]
+        return rows[offset : offset + limit]
+
+    def find_one(self, **filters: Any) -> Any | None:
+        return next(
+            (r for r in self.records.values() if self._matches(r, filters)), None
+        )
+
+    def count(self, **filters: Any) -> int:
+        return sum(1 for r in self.records.values() if self._matches(r, filters))
+
+    def add(self, record: Any) -> Any:
+        if getattr(record, "id", None) is None:
+            record.id = self._next_id
+        self._next_id = max(self._next_id, record.id + 1)
+        self.records[record.id] = record
+        return record
+
+    def update(self, record: Any, data: Mapping[str, Any]) -> Any:
+        for field, value in data.items():
+            setattr(record, field, value)
+        return self.add(record)
+
+    def delete(self, record: Any) -> None:
+        self.records.pop(record.id, None)
+
+    def snapshot(self) -> tuple[dict[int, Any], int]:
+        return copy.deepcopy(self.records), self._next_id
+
+    def restore(self, state: tuple[dict[int, Any], int]) -> None:
+        self.records, self._next_id = copy.deepcopy(state[0]), state[1]
