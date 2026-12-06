@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.backend.database import init_db
 from app.core.config import get_settings
 from app.core.logger import configure_logging
+from app.frontend.errors import register_error_handlers
 from app.frontend.router import api_router, auth_router, public_router
 from app.middleware.request_context import RequestContextMiddleware
 from app.middleware.request_timing import RequestTimingMiddleware
@@ -25,6 +26,8 @@ app = FastAPI(
     version="2.0.0",
     lifespan=lifespan,
 )
+
+register_error_handlers(app)
 
 app.add_middleware(RequestTimingMiddleware)
 app.add_middleware(RequestContextMiddleware)
