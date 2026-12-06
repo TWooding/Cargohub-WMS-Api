@@ -3,6 +3,8 @@ from datetime import datetime
 from sqlalchemy import TIMESTAMP, Column, func
 from sqlmodel import Field, SQLModel
 
+from app.backend.checks import InputDTO, UpdateDTO
+
 
 class ItemGroupBase(SQLModel):
     name: str
@@ -30,3 +32,22 @@ class ItemGroup(ItemGroupBase, table=True):
             onupdate=func.now(),
         ),
     )
+
+
+class ItemGroupCreate(ItemGroupBase, InputDTO):
+    """Request body for POST (CHK-04/09 via InputDTO)."""
+
+
+class ItemGroupUpdate(UpdateDTO):
+    """Request body for PUT: every field optional, but never empty."""
+
+    name: str | None = None
+    description: str | None = None
+
+
+class ItemGroupRead(ItemGroupBase):
+    """Response body."""
+
+    id: int
+    created_at: datetime
+    updated_at: datetime
