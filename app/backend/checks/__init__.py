@@ -19,6 +19,14 @@ from app.backend.checks.records import (
     reference_exists,
     unique,
 )
+from app.backend.checks.rules import (
+    date_order,
+    fields_differ,
+    no_duplicate_items,
+    number_bounds,
+    sufficient_stock,
+    transition_allowed,
+)
 
 __all__ = [
     "PROTECTED_FIELDS",
@@ -30,10 +38,16 @@ __all__ = [
     "NotFound",
     "ReferenceNotFound",
     "contact_format",
+    "date_order",
+    "fields_differ",
     "no_dependents",
+    "no_duplicate_items",
+    "number_bounds",
     "record_exists",
     "reference_exists",
     "strip_protected",
+    "sufficient_stock",
+    "transition_allowed",
     "unique",
     "validate_schema",
 ]
