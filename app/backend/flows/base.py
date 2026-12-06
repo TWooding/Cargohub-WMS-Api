@@ -1,6 +1,9 @@
 """Basis-flow: elke model-flow doorloopt dezelfde stappen van endpoint naar database.
 
-1. Input valideren (CHK-09 beschermde velden, CHK-04 schema)
+In: een input-DTO (``InputDTO``/``UpdateDTO``), uit: een read-DTO; er komt nooit een
+database-entity buiten de flow.
+
+1. Input valideren: CHK-04/CHK-09 via de DTO (dict -> DTO als de aanroeper geen DTO geeft)
 2. Bestaan controleren (CHK-01) bij update/delete
 3. Model-specifieke checks (hooks ``check_*``)
 4. Wijziging uitvoeren via de repository
@@ -15,18 +18,25 @@ from typing import Any, ClassVar, Generic, TypeVar
 from pydantic import BaseModel
 from sqlmodel import SQLModel
 
-from app.backend.checks import record_exists, strip_protected, validate_schema
+from app.backend.checks import (
+    InputDTO,
+    UpdateDTO,
+    record_exists,
+    validate_schema,
+)
 from app.backend.flows.unit_of_work import UnitOfWork
 from app.core.logger import get_logger
 
 M = TypeVar("M", bound=SQLModel)
+ReadT = TypeVar("ReadT", bound=BaseModel)
 R = TypeVar("R")
 
 
-class BaseFlow(Generic[M]):
+class BaseFlow(Generic[M, ReadT]):
     model: ClassVar[type[SQLModel]]
-    create_schema: ClassVar[type[BaseModel]]
-    update_schema: ClassVar[type[BaseModel]]
+    create_schema: ClassVar[type[InputDTO]]
+    update_schema: ClassVar[type[UpdateDTO]]
+    read_schema: ClassVar[type[BaseModel]]
     label: ClassVar[str] = "Record"
 
     def __init__(self, uow: UnitOfWork):
@@ -36,45 +46,52 @@ class BaseFlow(Generic[M]):
 
     # ---- lezen -------------------------------------------------------------
 
-    def get(self, record_id: int) -> M:
-        return record_exists(self.repo, record_id, self.label)
+    def get(self, record_id: int) -> ReadT:
+        return self.to_read(self.load(record_id))
 
-    def list(self, offset: int = 0, limit: int = 100, **filters: Any) -> list[M]:
-        return self.repo.list(offset, limit, **filters)
+    def list(self, offset: int = 0, limit: int = 100, **filters: Any) -> list[ReadT]:
+        return [self.to_read(r) for r in self.repo.list(offset, limit, **filters)]
 
     # ---- schrijven ---------------------------------------------------------
 
-    def create(self, data: Mapping[str, Any]) -> M:
+    def create(self, data: InputDTO | Mapping[str, Any]) -> ReadT:
         def run() -> M:
-            values = validate_schema(self.create_schema, strip_protected(data))
+            values = validate_schema(self.create_schema, data).model_dump()
             self.check_create(values)
             record = self.repo.add(self.model.model_validate(values))
             self._after("create", record)
             return record
 
-        return self._transaction("create", run)
+        return self.to_read(self._transaction("create", run))
 
-    def update(self, record_id: int, data: Mapping[str, Any]) -> M:
+    def update(self, record_id: int, data: UpdateDTO | Mapping[str, Any]) -> ReadT:
         def run() -> M:
-            values = validate_schema(
-                self.update_schema, strip_protected(data), partial=True
-            )
-            record = self.get(record_id)
+            values = validate_schema(self.update_schema, data).changes()
+            record = self.load(record_id)
             self.check_update(record, values)
             record = self.repo.update(record, values)
             self._after("update", record)
             return record
 
-        return self._transaction("update", run)
+        return self.to_read(self._transaction("update", run))
 
     def delete(self, record_id: int) -> None:
         def run() -> None:
-            record = self.get(record_id)
+            record = self.load(record_id)
             self.check_delete(record)
             self.repo.delete(record)
             self._after("delete", record)
 
         self._transaction("delete", run)
+
+    # ---- hulpjes voor subklassen ---------------------------------------------
+
+    def load(self, record_id: int) -> M:
+        """CHK-01: de entity zelf, alleen voor gebruik binnen de flow."""
+        return record_exists(self.repo, record_id, self.label)
+
+    def to_read(self, record: M) -> ReadT:
+        return self.read_schema.model_validate(record, from_attributes=True)
 
     # ---- hooks voor subklassen ----------------------------------------------
 

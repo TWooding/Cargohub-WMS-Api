@@ -2,6 +2,7 @@
 
 import copy
 from collections.abc import Mapping
+from datetime import UTC, datetime
 from typing import Any
 
 
@@ -36,6 +37,12 @@ class FakeRepository:
     def add(self, record: Any) -> Any:
         if getattr(record, "id", None) is None:
             record.id = self._next_id
+        # Zoals de database: server_default/onupdate voor de tijdstempels.
+        now = datetime.now(UTC)
+        if hasattr(record, "created_at") and record.created_at is None:
+            record.created_at = now
+        if hasattr(record, "updated_at"):
+            record.updated_at = now
         self._next_id = max(self._next_id, record.id + 1)
         self.records[record.id] = record
         return record

@@ -1,20 +1,19 @@
 import logging
 
 import pytest
-from pydantic import BaseModel
 
-from app.backend.checks import Conflict, InvalidInput, NotFound
+from app.backend.checks import Conflict, InputDTO, InvalidInput, NotFound, UpdateDTO
 from app.backend.flows.base import BaseFlow
-from app.backend.models import ItemType
+from app.backend.models import ItemType, ItemTypeRead
 from tests.fakes import FakeRepository, FakeUnitOfWork
 
 
-class _Create(BaseModel):
+class _Create(InputDTO):
     name: str
     description: str
 
 
-class _Update(BaseModel):
+class _Update(UpdateDTO):
     name: str | None = None
     description: str | None = None
 
@@ -23,12 +22,13 @@ class Boom(Exception):
     pass
 
 
-class RecordingFlow(BaseFlow[ItemType]):
+class RecordingFlow(BaseFlow[ItemType, ItemTypeRead]):
     """Flow die elke hook registreert en op verzoek in een stap laat falen."""
 
     model = ItemType
     create_schema = _Create
     update_schema = _Update
+    read_schema = ItemTypeRead
     label = "Item type"
 
     def __init__(self, uow, fail_in: str | None = None):
@@ -77,6 +77,7 @@ def _state(repo):
 def test_create_runs_all_steps_and_commits(uow, repo):
     flow = RecordingFlow(uow)
     record = flow.create({"name": "Multipack", "description": "tier 2"})
+    assert isinstance(record, ItemTypeRead)
     assert record.id == 2
     assert repo.get(2).name == "Multipack"
     assert flow.calls == ["check_create", "after_create", "audit_create"]
@@ -99,9 +100,18 @@ def test_delete_runs_all_steps_and_commits(uow, repo):
     assert uow.commits == 1
 
 
+def test_create_and_update_accept_dtos(uow, repo):
+    flow = RecordingFlow(uow)
+    created = flow.create(_Create(name="Box", description="d"))
+    updated = flow.update(created.id, _Update(description="new"))
+    assert (updated.name, updated.description) == ("Box", "new")
+
+
 def test_get_and_list(uow, repo):
     flow = RecordingFlow(uow)
     repo.add(ItemType(name="Pallet", description="tier 3"))
+    assert isinstance(flow.get(1), ItemTypeRead)
+    assert all(isinstance(t, ItemTypeRead) for t in flow.list())
     assert flow.get(1).name == "Single"
     assert [t.name for t in flow.list()] == ["Single", "Pallet"]
     assert [t.name for t in flow.list(offset=1, limit=5)] == ["Pallet"]
@@ -110,10 +120,11 @@ def test_get_and_list(uow, repo):
 
 
 def test_default_hooks_are_noops(uow, repo):
-    class Plain(BaseFlow[ItemType]):
+    class Plain(BaseFlow[ItemType, ItemTypeRead]):
         model = ItemType
         create_schema = _Create
         update_schema = _Update
+        read_schema = ItemTypeRead
 
     flow = Plain(uow)
     created = flow.create({"name": "Box", "description": "d"})
