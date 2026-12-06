@@ -12,6 +12,7 @@ IMPLEMENTED = {
     ("POST", "/warehouses"),
     ("PUT", "/warehouses/{warehouse_id}"),
     ("DELETE", "/warehouses/{warehouse_id}"),
+    ("GET", "/warehouses/{warehouse_id}/locations"),
     ("GET", "/item_types"),
     ("GET", "/item_types/{item_type_id}"),
     ("GET", "/item_types/{item_type_id}/items"),
@@ -52,7 +53,7 @@ def _fill(path: str) -> str:
 
 
 def test_skeletons_are_registered():
-    assert len(SKELETONS) == 62
+    assert len(SKELETONS) == 61
 
 
 @pytest.mark.parametrize("method,path", SKELETONS)
