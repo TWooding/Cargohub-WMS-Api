@@ -53,3 +53,31 @@ class FakeRepository:
 
     def restore(self, state: tuple[dict[int, Any], int]) -> None:
         self.records, self._next_id = copy.deepcopy(state[0]), state[1]
+
+
+class FakeUnitOfWork:
+    """Unit of work over ``FakeRepository``'s; ``rollback`` zet de laatste commit terug."""
+
+    def __init__(self, repos: dict[type, FakeRepository] | None = None):
+        self.repos: dict[type, FakeRepository] = dict(repos or {})
+        self.commits = 0
+        self.rollbacks = 0
+        self._mark()
+
+    def _mark(self) -> None:
+        self._state = {model: repo.snapshot() for model, repo in self.repos.items()}
+
+    def repo(self, model: type) -> FakeRepository:
+        if model not in self.repos:
+            self.repos[model] = FakeRepository()
+            self._state[model] = self.repos[model].snapshot()
+        return self.repos[model]
+
+    def commit(self) -> None:
+        self.commits += 1
+        self._mark()
+
+    def rollback(self) -> None:
+        self.rollbacks += 1
+        for model, repo in self.repos.items():
+            repo.restore(self._state[model])
