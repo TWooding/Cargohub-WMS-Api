@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from typing import Any, Generic, TypeVar
 
-from sqlalchemy import func
+from sqlalchemy import func, inspect
 from sqlmodel import Session, SQLModel, select
 
 T = TypeVar("T", bound=SQLModel)
@@ -24,7 +24,8 @@ class SqlRepository(Generic[T]):
 
     def list(self, offset: int = 0, limit: int = 100, **filters: Any) -> list[T]:
         statement = self._where(select(self.model), filters)
-        statement = statement.order_by(self.model.id).offset(offset).limit(limit)
+        pk_cols = list(inspect(self.model).primary_key)
+        statement = statement.order_by(*pk_cols).offset(offset).limit(limit)
         return list(self.session.exec(statement).all())
 
     def find_one(self, **filters: Any) -> T | None:

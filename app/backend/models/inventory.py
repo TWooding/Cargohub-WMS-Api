@@ -9,6 +9,7 @@ class InventoryBase(SQLModel):
     location_id: int = Field(foreign_key="location.id", primary_key=True)
     quantity_on_hand: int
     quantity_expected: int
+    quantity_ordered: int = 0
     quantity_allocated: int
 
 
@@ -30,3 +31,16 @@ class Inventory(InventoryBase, table=True):
             onupdate=func.now(),
         ),
     )
+
+
+class InventoryRead(SQLModel):
+    """Response body."""
+
+    item_id: int
+    location_id: int
+    quantity_on_hand: int
+    quantity_expected: int
+    quantity_ordered: int
+    quantity_allocated: int
+    created_at: datetime
+    updated_at: datetime
