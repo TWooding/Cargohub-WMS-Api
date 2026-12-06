@@ -41,3 +41,11 @@ class Item(ItemBase, table=True):
             onupdate=func.now(),
         ),
     )
+
+
+class ItemRead(ItemBase):
+    """Response body."""
+
+    id: int
+    created_at: datetime
+    updated_at: datetime

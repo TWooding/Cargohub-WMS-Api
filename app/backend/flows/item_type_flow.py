@@ -8,13 +8,21 @@ from typing import Any
 
 from app.backend.checks import no_dependents, unique
 from app.backend.flows.base import BaseFlow
-from app.backend.models import Item, ItemType, ItemTypeCreate, ItemTypeUpdate
+from app.backend.models import (
+    Item,
+    ItemRead,
+    ItemType,
+    ItemTypeCreate,
+    ItemTypeRead,
+    ItemTypeUpdate,
+)
 
 
-class ItemTypeFlow(BaseFlow[ItemType]):
+class ItemTypeFlow(BaseFlow[ItemType, ItemTypeRead]):
     model = ItemType
     create_schema = ItemTypeCreate
     update_schema = ItemTypeUpdate
+    read_schema = ItemTypeRead
     label = "Item type"
 
     def check_create(self, values: dict[str, Any]) -> None:
@@ -27,6 +35,9 @@ class ItemTypeFlow(BaseFlow[ItemType]):
     def check_delete(self, record: ItemType) -> None:
         no_dependents(self.uow.repo(Item), "item_type_id", record.id, "items")
 
-    def items(self, record_id: int, offset: int = 0, limit: int = 100) -> list[Item]:
-        self.get(record_id)
-        return self.uow.repo(Item).list(offset, limit, item_type_id=record_id)
+    def items(
+        self, record_id: int, offset: int = 0, limit: int = 100
+    ) -> list[ItemRead]:
+        self.load(record_id)
+        items = self.uow.repo(Item).list(offset, limit, item_type_id=record_id)
+        return [ItemRead.model_validate(i, from_attributes=True) for i in items]
