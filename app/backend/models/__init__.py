@@ -10,7 +10,13 @@ from app.backend.models.auth import (
 )
 from app.backend.models.client import Client
 from app.backend.models.inventory import Inventory
-from app.backend.models.item import Item
+from app.backend.models.item import (
+    Item,
+    ItemCreate,
+    ItemInventoryTotals,
+    ItemRead,
+    ItemUpdate,
+)
 from app.backend.models.item_group import ItemGroup
 from app.backend.models.item_line import ItemLine
 from app.backend.models.item_type import (
@@ -41,12 +47,16 @@ __all__ = [
     "Client",
     "Inventory",
     "Item",
+    "ItemCreate",
     "ItemGroup",
+    "ItemInventoryTotals",
     "ItemLine",
+    "ItemRead",
     "ItemType",
     "ItemTypeCreate",
     "ItemTypeRead",
     "ItemTypeUpdate",
+    "ItemUpdate",
     "Location",
     "Order",
     "OrderItem",

@@ -26,6 +26,7 @@ class Item(ItemBase, table=True):
     """Database table."""
 
     id: int | None = Field(default=None, primary_key=True)
+    is_active: bool = Field(default=True)
     created_at: datetime | None = Field(
         default=None,
         sa_column=Column(
@@ -41,3 +42,47 @@ class Item(ItemBase, table=True):
             onupdate=func.now(),
         ),
     )
+
+
+class ItemCreate(ItemBase):
+    """Request body for POST."""
+
+    min_purchase_quantity: int
+
+
+class ItemUpdate(SQLModel):
+    """Request body for PUT: every field optional."""
+
+    item_line_id: int | None = None
+    item_group_id: int | None = None
+    item_type_id: int | None = None
+    supplier_id: int | None = None
+    item_code: str | None = None
+    description: str | None = None
+    barcode: str | None = None
+    model_number: str | None = None
+    commodity_code: str | None = None
+    unit_weight: float | None = None
+    min_purchase_quantity: int | None = None
+    case_size: int | None = None
+    order_multiple: int | None = None
+    packaging_type: str | None = None
+    supplier_sku: str | None = None
+
+
+class ItemRead(ItemBase):
+    """Response body."""
+
+    id: int
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class ItemInventoryTotals(SQLModel):
+    """Geaggregeerde voorraadtotalen van een item over alle locaties."""
+
+    total_expected: int
+    total_ordered: int
+    total_allocated: int
+    total_available: int

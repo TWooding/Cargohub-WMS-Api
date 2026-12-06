@@ -9,6 +9,7 @@ class InventoryBase(SQLModel):
     location_id: int = Field(foreign_key="location.id", primary_key=True)
     quantity_on_hand: int
     quantity_expected: int
+    quantity_ordered: int = 0
     quantity_allocated: int
 
 
