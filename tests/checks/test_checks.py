@@ -2,17 +2,18 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
-from pydantic import BaseModel
 
 from app.backend import checks
 from app.backend.checks import (
     CheckError,
     Conflict,
+    InputDTO,
     InsufficientStock,
     InvalidInput,
     InvalidTransition,
     NotFound,
     ReferenceNotFound,
+    UpdateDTO,
 )
 from tests.fakes import FakeRepository
 
@@ -142,28 +143,31 @@ def test_chk03_scoped_uniqueness(repo):
 # ---- CHK-04 -----------------------------------------------------------------
 
 
-class _Schema(BaseModel):
+class _Schema(InputDTO):
     name: str
     amount: int
     note: str | None = None
 
 
-class _UpdateSchema(BaseModel):
+class _UpdateSchema(UpdateDTO):
     name: str | None = None
     amount: int | None = None
 
 
 def test_chk04_valid_input():
-    assert checks.validate_schema(_Schema, {"name": "x", "amount": "3"}) == {
-        "name": "x",
-        "amount": 3,
-        "note": None,
-    }
+    dto = checks.validate_schema(_Schema, {"name": "x", "amount": "3"})
+    assert isinstance(dto, _Schema)
+    assert dto.model_dump() == {"name": "x", "amount": 3, "note": None}
+
+
+def test_chk04_dto_is_passed_through():
+    dto = _Schema(name="x", amount=1)
+    assert checks.validate_schema(_Schema, dto) is dto
 
 
 def test_chk04_optional_field_may_be_none():
     data = {"name": "x", "amount": 1, "note": None}
-    assert checks.validate_schema(_Schema, data)["note"] is None
+    assert checks.validate_schema(_Schema, data).note is None
 
 
 def test_chk04_missing_required_field():
@@ -180,7 +184,7 @@ def test_chk04_wrong_type():
 def test_chk04_unknown_field():
     with _raises(InvalidInput, "CHK-04", 422) as info:
         checks.validate_schema(_Schema, {"name": "x", "amount": 1, "colour": "red"})
-    assert "colour" in info.value.message
+    assert info.value.errors[0]["loc"] == ("colour",)
 
 
 def test_chk04_body_not_an_object():
@@ -191,21 +195,20 @@ def test_chk04_body_not_an_object():
 def test_chk04_required_field_blank():
     with _raises(InvalidInput, "CHK-04", 422) as info:
         checks.validate_schema(_Schema, {"name": "  ", "amount": 1})
-    assert info.value.errors == [{"loc": ["name"], "msg": "may not be empty"}]
+    assert info.value.errors == [
+        {"type": "empty", "loc": ("name",), "msg": "may not be empty"}
+    ]
 
 
-def test_chk04_partial_returns_only_sent_fields():
-    assert checks.validate_schema(_UpdateSchema, {"amount": 5}, partial=True) == {
-        "amount": 5
-    }
+def test_chk04_update_keeps_only_sent_fields():
+    dto = checks.validate_schema(_UpdateSchema, {"amount": 5})
+    assert dto.changes() == {"amount": 5}
 
 
-def test_chk04_partial_rejects_null_and_blank():
+def test_chk04_update_rejects_null_and_blank():
     with _raises(InvalidInput, "CHK-04", 422) as info:
-        checks.validate_schema(
-            _UpdateSchema, {"name": "", "amount": None}, partial=True
-        )
-    assert [e["loc"][0] for e in info.value.errors] == ["amount", "name"]
+        checks.validate_schema(_UpdateSchema, {"name": "", "amount": None})
+    assert sorted(e["loc"][0] for e in info.value.errors) == ["amount", "name"]
 
 
 def test_chk04_enum_value():
@@ -214,10 +217,10 @@ def test_chk04_enum_value():
     class Colour(str, Enum):
         red = "red"
 
-    class WithEnum(BaseModel):
+    class WithEnum(InputDTO):
         colour: Colour
 
-    assert checks.validate_schema(WithEnum, {"colour": "red"})["colour"] == "red"
+    assert checks.validate_schema(WithEnum, {"colour": "red"}).colour == "red"
     with _raises(InvalidInput, "CHK-04", 422):
         checks.validate_schema(WithEnum, {"colour": "blue"})
 
@@ -295,6 +298,12 @@ def test_chk09_strips_protected_fields():
     data = {"id": 5, "created_at": "x", "updated_at": "y", "name": "n"}
     assert checks.strip_protected(data) == {"name": "n"}
     assert data["id"] == 5  # origineel blijft ongewijzigd
+
+
+def test_chk09_dto_ignores_protected_fields():
+    dto = _Schema.model_validate({"id": 5, "created_at": "x", "name": "n", "amount": 1})
+    assert dto.model_dump() == {"name": "n", "amount": 1, "note": None}
+    assert _UpdateSchema.model_validate({"id": 5, "updated_at": "x"}).changes() == {}
 
 
 def test_chk09_without_protected_fields_is_unchanged():

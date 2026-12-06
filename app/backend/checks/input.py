@@ -2,11 +2,13 @@
 
 import re
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
 from app.backend.checks.exceptions import InvalidInput
+
+T = TypeVar("T", bound=BaseModel)
 
 PROTECTED_FIELDS = frozenset({"id", "created_at", "updated_at"})
 
@@ -23,46 +25,25 @@ def strip_protected(
     return {k: v for k, v in data.items() if k not in protected}
 
 
-def validate_schema(
-    schema: type[BaseModel], data: Any, *, partial: bool = False
-) -> dict[str, Any]:
-    """CHK-04: verplichte velden, types, enum-waarden en onbekende velden.
+def validate_schema(schema: type[T], data: Any) -> T:
+    """CHK-04 voor aanroepers zonder HTTP (CLI, seed, tests): dict -> DTO.
 
-    ``partial=True`` (update): alleen meegestuurde velden, maar geen ervan mag leeg zijn.
-    Geeft de gevalideerde velden terug als dict.
+    De regels zelf (types, verplicht, onbekend, niet leeg, CHK-09) staan in de
+    DTO-basisklassen in ``app.backend.checks.dto``. Via HTTP doet FastAPI deze stap.
     """
+    if isinstance(data, schema):
+        return data
     if not isinstance(data, Mapping):
         raise InvalidInput("CHK-04", "Body must be a JSON object")
-    unknown = sorted(set(data) - set(schema.model_fields))
-    if unknown:
-        raise InvalidInput(
-            "CHK-04",
-            f"Unknown fields: {', '.join(unknown)}",
-            [{"loc": [f], "msg": "unknown field"} for f in unknown],
-        )
     try:
-        model = schema.model_validate(dict(data))
+        return schema.model_validate(dict(data))
     except ValidationError as e:
-        raise InvalidInput(
-            "CHK-04",
-            "Invalid input",
-            e.errors(include_url=False, include_context=False, include_input=False),
-        ) from e
-    values = model.model_dump(exclude_unset=partial)
-    required = {k for k, f in schema.model_fields.items() if f.is_required()}
-    empty = sorted(
-        k
-        for k, v in values.items()
-        if (partial or k in required)
-        and (v is None or (isinstance(v, str) and not v.strip()))
-    )
-    if empty:
-        raise InvalidInput(
-            "CHK-04",
-            f"Fields may not be empty: {', '.join(empty)}",
-            [{"loc": [f], "msg": "may not be empty"} for f in empty],
-        )
-    return values
+        raise InvalidInput("CHK-04", "Invalid input", validation_errors(e)) from e
+
+
+def validation_errors(error: ValidationError) -> list[dict[str, Any]]:
+    """Pydantic-fouten in een vorm die als JSON terug kan."""
+    return error.errors(include_url=False, include_context=False, include_input=False)
 
 
 def contact_format(
