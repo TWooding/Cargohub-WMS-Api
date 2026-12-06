@@ -1,32 +1,5 @@
-"""Referentie-flow (SCRUM-144): zo ziet een model-flow eruit.
+"""Referentie-flow (SCRUM-144): dunne subklasse van ``CategoryFlow``."""
 
-Alleen de model-specifieke checks staan hier; validatie, bestaan, transactie,
-rollback en logging komen uit ``BaseFlow``.
-"""
+from app.backend.flows.category_flow import ItemTypeFlow
 
-from typing import Any
-
-from app.backend.checks import no_dependents, unique
-from app.backend.flows.base import BaseFlow
-from app.backend.models import Item, ItemType, ItemTypeCreate, ItemTypeUpdate
-
-
-class ItemTypeFlow(BaseFlow[ItemType]):
-    model = ItemType
-    create_schema = ItemTypeCreate
-    update_schema = ItemTypeUpdate
-    label = "Item type"
-
-    def check_create(self, values: dict[str, Any]) -> None:
-        unique(self.repo, "name", values["name"])
-
-    def check_update(self, record: ItemType, values: dict[str, Any]) -> None:
-        if "name" in values:
-            unique(self.repo, "name", values["name"], exclude_id=record.id)
-
-    def check_delete(self, record: ItemType) -> None:
-        no_dependents(self.uow.repo(Item), "item_type_id", record.id, "items")
-
-    def items(self, record_id: int, offset: int = 0, limit: int = 100) -> list[Item]:
-        self.get(record_id)
-        return self.uow.repo(Item).list(offset, limit, item_type_id=record_id)
+__all__ = ["ItemTypeFlow"]

@@ -30,3 +30,22 @@ class ItemLine(ItemLineBase, table=True):
             onupdate=func.now(),
         ),
     )
+
+
+class ItemLineCreate(ItemLineBase):
+    """Request body for POST."""
+
+
+class ItemLineUpdate(SQLModel):
+    """Request body for PUT: every field optional."""
+
+    name: str | None = None
+    description: str | None = None
+
+
+class ItemLineRead(ItemLineBase):
+    """Response body."""
+
+    id: int
+    created_at: datetime
+    updated_at: datetime

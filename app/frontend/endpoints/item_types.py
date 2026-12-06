@@ -2,7 +2,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.backend.flows.item_type_flow import ItemTypeFlow
+from app.backend.flows.category_flow import ItemTypeFlow
 from app.backend.flows.unit_of_work import SqlUnitOfWork, get_uow
 from app.backend.models import ItemTypeCreate, ItemTypeRead, ItemTypeUpdate
 from app.frontend.endpoints._flow import body_schema

@@ -12,6 +12,18 @@ IMPLEMENTED = {
     ("POST", "/warehouses"),
     ("PUT", "/warehouses/{warehouse_id}"),
     ("DELETE", "/warehouses/{warehouse_id}"),
+    ("GET", "/item_lines"),
+    ("GET", "/item_lines/{item_line_id}"),
+    ("GET", "/item_lines/{item_line_id}/items"),
+    ("POST", "/item_lines"),
+    ("PUT", "/item_lines/{item_line_id}"),
+    ("DELETE", "/item_lines/{item_line_id}"),
+    ("GET", "/item_groups"),
+    ("GET", "/item_groups/{item_group_id}"),
+    ("GET", "/item_groups/{item_group_id}/items"),
+    ("POST", "/item_groups"),
+    ("PUT", "/item_groups/{item_group_id}"),
+    ("DELETE", "/item_groups/{item_group_id}"),
     ("GET", "/item_types"),
     ("GET", "/item_types/{item_type_id}"),
     ("GET", "/item_types/{item_type_id}/items"),
@@ -52,7 +64,7 @@ def _fill(path: str) -> str:
 
 
 def test_skeletons_are_registered():
-    assert len(SKELETONS) == 62
+    assert len(SKELETONS) == 50
 
 
 @pytest.mark.parametrize("method,path", SKELETONS)
