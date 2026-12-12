@@ -2,6 +2,9 @@
 .venv
 .env
 legacy
+!legacy/data
+# user.json bevat v1-API-keys in plaintext en wordt niet geseed.
+legacy/data/user.json
 **/__pycache__
 **/*.pyc
 .pytest_cache

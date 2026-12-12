@@ -24,7 +24,7 @@ class OrderBase(SQLModel):
     order_status: OrderStatus | None = Field(
         default=OrderStatus.pending, sa_column=Column(Enum(OrderStatus))
     )
-    shipping_notes: str | None
+    shipping_notes: str | None = None
 
 
 class Order(OrderBase, table=True):

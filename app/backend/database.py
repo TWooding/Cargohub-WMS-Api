@@ -23,6 +23,12 @@ def init_db() -> None:
         seed(session)
         bootstrap_admin(session, get_settings())
 
+    if get_settings().seed_legacy_data:
+        from app.backend.db_seed import seed_legacy_data
+
+        with Session(engine) as session:
+            seed_legacy_data(session)
+
 
 def get_session() -> Iterator[Session]:
     """FastAPI dependency: one database session per request."""

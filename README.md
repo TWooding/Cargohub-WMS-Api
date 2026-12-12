@@ -23,6 +23,8 @@ Beveiligde endpoints vereisen authenticatie volgens het Auth System Design: een 
 
 Bij de eerste start wordt een beheerder aangemaakt uit `BOOTSTRAP_ADMIN_USERNAME` / `BOOTSTRAP_ADMIN_PASSWORD` (dev-defaults: `admin` / `change-me-please-123`, minimaal 12 tekens). Zet in productie een eigen `JWT_SECRET` (min. 32 tekens) en `COOKIE_SECURE=true`. Met `LOG_LEVEL` (default `INFO`) stel je het logniveau in. Extra gebruiker: `docker compose exec api python -m app.cli create-user --username ... --email ...`.
 
+Is de database leeg (alle domeintabellen zonder rijen), dan laadt de API bij het opstarten de v1-data uit [`legacy/data`](legacy/data/) via [`db_seed.py`](app/backend/db_seed.py): ~80.000 rijen, in één transactie, waarna de id-sequences achter de hoogste id worden gezet. Staat er al data in, dan wordt niets gedaan. Uitzetten met `SEED_LEGACY_DATA=false`. Opnieuw seeden: `docker compose down -v` en weer starten. `user.json` wordt niet geseed (plaintext v1-keys) en zit ook niet in de image.
+
 De `app/` map is in de container gemount met hot reload: wijzigingen zijn direct actief. Na een wijziging in `pyproject.toml` opnieuw bouwen met `docker compose up -d --build api`.
 
 Handige commando's:
@@ -47,7 +49,7 @@ De Dockerfile is multi-stage: `builder` → `runtime` → `dev`.
 | Stage | Inhoud | Wie bouwt hem |
 | ----- | ----- | -------------- |
 | `builder` | lost dependencies uit `uv.lock` op in `/opt/venv` | tussenstap |
-| `runtime` | venv + `app/`, draait als non-root user `app` (uid 1000) | CI → GHCR (`--target runtime`) |
+| `runtime` | venv + `app/` + `legacy/data` (seed-data), draait als non-root user `app` (uid 1000) | CI → GHCR (`--target runtime`) |
 | `dev` | runtime + dev-group (pytest, httpx) + `tests/` | `docker compose` (`target: dev`) |
 
 - `docker compose up -d --build` bouwt het `dev`-image, zodat `docker compose exec api pytest` blijft werken.
