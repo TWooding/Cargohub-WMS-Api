@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v2"
     log_level: str = "INFO"
     database_url: str = "postgresql+psycopg://cargohub:cargohub@localhost:5432/cargohub"
+    # Bij opstarten legacy/data inladen als alle domeintabellen leeg zijn.
+    seed_legacy_data: bool = True
 
     # --- Auth (zie Auth System Design) ---
     jwt_secret: str  # verplicht, minimaal 32 tekens

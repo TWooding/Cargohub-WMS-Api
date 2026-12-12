@@ -45,6 +45,8 @@ ENV PATH="/opt/venv/bin:$PATH" \
 
 COPY --from=builder --chown=app:app /opt/venv /opt/venv
 COPY --chown=app:app app ./app
+# v1-data die init_db() bij de eerste start in een lege database laadt.
+COPY --chown=app:app legacy/data ./legacy/data
 
 USER app
 

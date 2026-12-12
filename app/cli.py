@@ -16,7 +16,10 @@ from app.core.config import get_settings
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="app.cli")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("seed", help="tabellen + rollen + permissiematrix laden")
+    sub.add_parser(
+        "seed",
+        help="tabellen + rollen + permissiematrix + v1-data (bij lege database) laden",
+    )
     cu = sub.add_parser("create-user")
     cu.add_argument("--username", required=True)
     cu.add_argument("--email", required=True)
