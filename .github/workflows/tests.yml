@@ -1,0 +1,49 @@
+# Runs the unit/integration test suite (pytest) on every push and PR.
+# The tests use an in-memory SQLite database (see tests/conftest.py),
+# so no Postgres service container is needed.
+name: Tests
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    name: Pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install uv with Python 3.11
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen # dev group (pytest, httpx) is installed by default
+
+      - name: Run tests
+        run: uv run pytest --junitxml=test-results/junit.xml
+
+      # Keep the JUnit report, also when tests fail, so failures can be inspected.
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: test-results/junit.xml
+          retention-days: 14
