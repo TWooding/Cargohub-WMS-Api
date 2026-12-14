@@ -81,10 +81,13 @@ def test_unknown_fields_are_dropped(tmp_path):
                     "quantity_expected": 0,
                     "quantity_ordered": 5,
                     "quantity_allocated": 0,
+                    "legacy_only_field": "x",
                 }
             ]
         ),
         encoding="utf-8",
     )
     (row,) = load_rows("inventory", TABLES["inventory"], tmp_path)
-    assert "quantity_ordered" not in row
+    assert "legacy_only_field" not in row
+    # Sinds SCRUM-146 is quantity_ordered een echte kolom en wordt hij wel geladen.
+    assert row["quantity_ordered"] == 5
