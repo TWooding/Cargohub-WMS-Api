@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, Query, status
 
-from app.backend.flows.item_type_flow import ItemTypeFlow
+from app.backend.flows.category_flow import ItemTypeFlow
 from app.backend.flows.unit_of_work import SqlUnitOfWork, get_uow
 from app.backend.models import ItemRead, ItemTypeCreate, ItemTypeRead, ItemTypeUpdate
 
