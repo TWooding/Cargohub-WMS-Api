@@ -30,3 +30,22 @@ class ItemType(ItemTypeBase, table=True):
             onupdate=func.now(),
         ),
     )
+
+
+class ItemTypeCreate(ItemTypeBase):
+    """Request body for POST."""
+
+
+class ItemTypeUpdate(SQLModel):
+    """Request body for PUT: every field optional."""
+
+    name: str | None = None
+    description: str | None = None
+
+
+class ItemTypeRead(ItemTypeBase):
+    """Response body."""
+
+    id: int
+    created_at: datetime
+    updated_at: datetime
