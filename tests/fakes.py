@@ -10,7 +10,7 @@ class FakeRepository:
     """Gedraagt zich als ``SqlRepository``, maar houdt records in een dict."""
 
     def __init__(self, records: list[Any] | None = None):
-        self.records: dict[int, Any] = {}
+        self.records: dict[Any, Any] = {}
         self._next_id = 1
         for record in records or []:
             self.add(record)
@@ -35,16 +35,21 @@ class FakeRepository:
         return sum(1 for r in self.records.values() if self._matches(r, filters))
 
     def add(self, record: Any) -> Any:
-        if getattr(record, "id", None) is None:
-            record.id = self._next_id
+        if hasattr(record, "id"):
+            if record.id is None:
+                record.id = self._next_id
+            self._next_id = max(self._next_id, record.id + 1)
+            key: Any = record.id
+        else:
+            key = self._next_id
+            self._next_id += 1
         # Zoals de database: server_default/onupdate voor de tijdstempels.
         now = datetime.now(UTC)
         if hasattr(record, "created_at") and record.created_at is None:
             record.created_at = now
         if hasattr(record, "updated_at"):
             record.updated_at = now
-        self._next_id = max(self._next_id, record.id + 1)
-        self.records[record.id] = record
+        self.records[key] = record
         return record
 
     def update(self, record: Any, data: Mapping[str, Any]) -> Any:
@@ -53,7 +58,13 @@ class FakeRepository:
         return self.add(record)
 
     def delete(self, record: Any) -> None:
-        self.records.pop(record.id, None)
+        if hasattr(record, "id"):
+            self.records.pop(record.id, None)
+        else:
+            for key, existing in list(self.records.items()):
+                if existing is record:
+                    self.records.pop(key, None)
+                    break
 
     def snapshot(self) -> tuple[dict[int, Any], int]:
         return copy.deepcopy(self.records), self._next_id
