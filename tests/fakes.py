@@ -6,13 +6,23 @@ from typing import Any
 
 
 class FakeRepository:
-    """Gedraagt zich als ``SqlRepository``, maar houdt records in een dict."""
+    """Gedraagt zich als ``SqlRepository``, maar houdt records in een dict.
 
-    def __init__(self, records: list[Any] | None = None):
-        self.records: dict[int, Any] = {}
+    ``key`` = de velden van een samengestelde sleutel (bv. ``("item_id",
+    "location_id")`` voor Inventory); zonder ``key`` krijgt elk record een ``id``.
+    """
+
+    def __init__(
+        self, records: list[Any] | None = None, key: tuple[str, ...] | None = None
+    ):
+        self.records: dict[Any, Any] = {}
+        self.key = key
         self._next_id = 1
         for record in records or []:
             self.add(record)
+
+    def _key_of(self, record: Any) -> Any:
+        return tuple(getattr(record, f) for f in self.key)
 
     @staticmethod
     def _matches(record: Any, filters: Mapping[str, Any]) -> bool:
@@ -34,6 +44,9 @@ class FakeRepository:
         return sum(1 for r in self.records.values() if self._matches(r, filters))
 
     def add(self, record: Any) -> Any:
+        if self.key:
+            self.records[self._key_of(record)] = record
+            return record
         if getattr(record, "id", None) is None:
             record.id = self._next_id
         self._next_id = max(self._next_id, record.id + 1)
@@ -46,7 +59,7 @@ class FakeRepository:
         return self.add(record)
 
     def delete(self, record: Any) -> None:
-        self.records.pop(record.id, None)
+        self.records.pop(self._key_of(record) if self.key else record.id, None)
 
     def snapshot(self) -> tuple[dict[int, Any], int]:
         return copy.deepcopy(self.records), self._next_id

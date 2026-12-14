@@ -48,3 +48,10 @@ def no_dependents(
     count = repo.count(**{field: record_id})
     if count:
         raise Conflict("CHK-08", f"Still referenced by {count} {label}")
+
+
+def nothing_left(value: int, field: str) -> None:
+    """CHK-08 (variant op een aantal): het record mag pas weg als ``field`` 0 is,
+    bv. een voorraadregel met ``quantity_on_hand > 0``."""
+    if value > 0:
+        raise Conflict("CHK-08", f"Cannot delete while {field} is {value}")

@@ -288,6 +288,16 @@ def test_chk08_has_dependents(repo):
     assert info.value.message == "Still referenced by 2 locations"
 
 
+def test_chk08_nothing_left_at_zero():
+    checks.nothing_left(0, "quantity_on_hand")
+
+
+def test_chk08_something_left():
+    with _raises(Conflict, "CHK-08", 409) as info:
+        checks.nothing_left(1, "quantity_on_hand")
+    assert info.value.message == "Cannot delete while quantity_on_hand is 1"
+
+
 # ---- CHK-09 -----------------------------------------------------------------
 
 

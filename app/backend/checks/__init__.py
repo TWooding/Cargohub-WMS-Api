@@ -15,6 +15,7 @@ from app.backend.checks.input import (
 )
 from app.backend.checks.records import (
     no_dependents,
+    nothing_left,
     record_exists,
     reference_exists,
     unique,
@@ -42,6 +43,7 @@ __all__ = [
     "fields_differ",
     "no_dependents",
     "no_duplicate_items",
+    "nothing_left",
     "number_bounds",
     "record_exists",
     "reference_exists",

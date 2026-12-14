@@ -18,6 +18,11 @@ IMPLEMENTED = {
     ("POST", "/item_types"),
     ("PUT", "/item_types/{item_type_id}"),
     ("DELETE", "/item_types/{item_type_id}"),
+    ("GET", "/inventories"),
+    ("POST", "/inventories"),
+    ("GET", "/inventories/{item_id}/{location_id}"),
+    ("PUT", "/inventories/{item_id}/{location_id}"),
+    ("DELETE", "/inventories/{item_id}/{location_id}"),
     # Auth (zie tests/test_auth_system.py)
     ("POST", "/auth/login"),
     ("POST", "/auth/refresh"),
@@ -52,7 +57,7 @@ def _fill(path: str) -> str:
 
 
 def test_skeletons_are_registered():
-    assert len(SKELETONS) == 62
+    assert len(SKELETONS) == 60
 
 
 @pytest.mark.parametrize("method,path", SKELETONS)

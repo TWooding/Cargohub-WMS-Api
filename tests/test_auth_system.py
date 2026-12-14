@@ -534,8 +534,8 @@ def test_default_guard_on_domain_routes(env):
         env.client.put(f"{P}/transfers/1", headers=h).status_code == 501
     )  # transfers:put -> voorbij de guard
     assert (
-        env.client.get(f"{P}/inventories", headers=h).status_code == 501
-    )  # /inventories -> inventory:get
+        env.client.get(f"{P}/inventories", headers=h).status_code == 200
+    )  # /inventories -> inventory:get (geïmplementeerd, SCRUM-146)
     assert (
         env.client.post(f"{P}/inventories", headers=h).status_code == 403
     )  # inventory:post ontbreekt
