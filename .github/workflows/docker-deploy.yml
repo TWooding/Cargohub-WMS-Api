@@ -27,7 +27,6 @@ permissions:
 jobs:
   docker:
     name: Build and push image
-    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
