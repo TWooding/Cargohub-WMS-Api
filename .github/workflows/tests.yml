@@ -1,45 +1,55 @@
-# Runs the unit/integration test suite (pytest) on every push and PR.
-# The tests use an in-memory SQLite database (see tests/conftest.py),
-# so no Postgres service container is needed.
+# Runs the unit/integration test suite (pytest) inside the Docker image that
+# docker-deploy.yml just built. Called from docker-deploy.yml after its
+# docker job, so it always tests the image of that same run.
+#
+# The image under test is the `dev` target: the runtime image (identical
+# layers to what is pushed to GHCR) plus pytest/httpx and tests/. The tests
+# use an in-memory SQLite database (see tests/conftest.py), so no Postgres
+# service container is needed.
 name: Tests
 
 on:
-  push:
-    branches: [dev, main]
-  pull_request:
-    branches: [dev, main]
-  workflow_dispatch:
-
-# Cancel superseded runs on the same ref.
-concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_call:
+    inputs:
+      image-artifact:
+        description: Name of the workflow artifact holding the image tarball.
+        required: true
+        type: string
+      image-tag:
+        description: Tag of the image inside the tarball.
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   pytest:
-    name: Pytest
+    name: Pytest in Docker image
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Install uv with Python 3.11
-        uses: astral-sh/setup-uv@v10.3.3
+      - name: Download image
+        uses: actions/download-artifact@v8
         with:
-          python-version: "3.11"
-          enable-cache: true
+          name: ${{ inputs.image-artifact }}
+          path: ${{ runner.temp }}
 
-      - name: Install dependencies
-        run: uv sync --frozen # dev group (pytest, httpx) is installed by default
+      - name: Load image
+        run: docker load --input "${{ runner.temp }}/image.tar"
 
+      # Not --rm: the JUnit report is copied out of the container afterwards
+      # (the container runs as uid 1000 and cannot write to a runner bind mount).
       - name: Run tests
-        run: uv run pytest --junitxml=test-results/junit.xml
+        run: >
+          docker run --name tests "${{ inputs.image-tag }}"
+          pytest -p no:cacheprovider --junitxml=/code/test-results/junit.xml
 
       # Keep the JUnit report, also when tests fail, so failures can be inspected.
+      - name: Copy test results out of the container
+        if: ${{ !cancelled() }}
+        run: docker cp tests:/code/test-results ./test-results
+
       - name: Upload test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
