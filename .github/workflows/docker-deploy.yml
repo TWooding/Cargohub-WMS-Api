@@ -1,4 +1,5 @@
-# Builds, tests, and publishes the API image to GHCR.
+# Builds and publishes the API image to GHCR, then runs the test suite
+# inside the built image (tests.yml).
 # Published image: ghcr.io/twooding/cargohub-wms-api
 # (docker/metadata-action lowercases the mixed-case repo name automatically.)
 name: Docker deploy
@@ -25,28 +26,8 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Test
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Install uv with Python 3.11
-        uses: astral-sh/setup-uv@v10.3.3
-        with:
-          python-version: "3.11"
-
-      - name: Install dependencies
-        run: uv sync --frozen # dev group (pytest, httpx) is installed by default
-
-      - name: Run tests
-        run: uv run pytest
-
   docker:
     name: Build and push image
-    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -99,3 +80,34 @@ jobs:
           cache-to: type=gha,mode=max
           sbom: true # attach SBOM + provenance attestations for supply-chain traceability
           provenance: mode=max
+
+      # The test image: the runtime stage above plus pytest/httpx and tests/
+      # (Dockerfile target dev). Its runtime layers come from the cache of the
+      # previous step. Exported as a tarball for the tests job, so this also
+      # works on pull requests, where nothing is pushed to GHCR.
+      - name: Build test image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: dev
+          platforms: linux/amd64
+          tags: cargohub-wms-api:test
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar
+          cache-from: type=gha
+          sbom: false # attestations are not supported by the docker exporter
+          provenance: false
+
+      - name: Upload test image
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-image
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 1
+
+  tests:
+    name: Tests
+    needs: docker
+    uses: ./.github/workflows/tests.yml
+    with:
+      image-artifact: test-image
+      image-tag: cargohub-wms-api:test
