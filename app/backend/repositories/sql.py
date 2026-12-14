@@ -24,7 +24,9 @@ class SqlRepository(Generic[T]):
 
     def list(self, offset: int = 0, limit: int = 100, **filters: Any) -> list[T]:
         statement = self._where(select(self.model), filters)
-        statement = statement.order_by(self.model.id).offset(offset).limit(limit)
+        # Op primaire sleutel sorteren; werkt ook voor samengestelde sleutels (Inventory).
+        statement = statement.order_by(*self.model.__table__.primary_key.columns)
+        statement = statement.offset(offset).limit(limit)
         return list(self.session.exec(statement).all())
 
     def find_one(self, **filters: Any) -> T | None:
