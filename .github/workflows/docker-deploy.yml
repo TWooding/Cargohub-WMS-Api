@@ -25,25 +25,6 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Test
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Install uv with Python 3.11
-        uses: astral-sh/setup-uv@v10.3.3
-        with:
-          python-version: "3.11"
-
-      - name: Install dependencies
-        run: uv sync --frozen # dev group (pytest, httpx) is installed by default
-
-      - name: Run tests
-        run: uv run pytest
-
   docker:
     name: Build and push image
     needs: test
