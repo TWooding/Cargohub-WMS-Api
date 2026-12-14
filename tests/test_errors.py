@@ -64,3 +64,48 @@ def test_registered_on_main_app():
     from app.backend.checks import CheckError
 
     assert CheckError in main_app.exception_handlers
+
+
+@pytest.fixture
+def validation_client():
+    from app.backend.checks import InputDTO
+
+    class Body(InputDTO):
+        name: str
+
+    app = FastAPI()
+    register_error_handlers(app)
+
+    @app.post("/api/v2/things")
+    @app.post("/api/v1/things")
+    def create(body: Body):
+        return body
+
+    return TestClient(app)
+
+
+def test_request_validation_becomes_chk04(validation_client):
+    response = validation_client.post("/api/v2/things", json={"name": "x", "z": 1})
+    assert response.status_code == 422
+    assert response.json() == {
+        "detail": "Invalid input",
+        "check": "CHK-04",
+        "errors": [
+            {
+                "type": "extra_forbidden",
+                "loc": ["body", "z"],
+                "msg": "Extra inputs are not permitted",
+            }
+        ],
+    }
+
+
+def test_request_validation_v1_keeps_fastapi_format(validation_client):
+    response = validation_client.post("/api/v1/things", json={})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "name"]
+
+
+def test_protected_fields_ignored_at_request(validation_client):
+    response = validation_client.post("/api/v2/things", json={"id": 1, "name": "x"})
+    assert response.json() == {"name": "x"}

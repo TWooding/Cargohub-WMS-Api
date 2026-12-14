@@ -1,3 +1,4 @@
+from app.backend.checks.dto import InputDTO, UpdateDTO
 from app.backend.checks.exceptions import (
     CheckError,
     Conflict,
@@ -12,6 +13,7 @@ from app.backend.checks.input import (
     contact_format,
     strip_protected,
     validate_schema,
+    validation_errors,
 )
 from app.backend.checks.records import (
     no_dependents,
@@ -32,11 +34,13 @@ __all__ = [
     "PROTECTED_FIELDS",
     "CheckError",
     "Conflict",
+    "InputDTO",
     "InsufficientStock",
     "InvalidInput",
     "InvalidTransition",
     "NotFound",
     "ReferenceNotFound",
+    "UpdateDTO",
     "contact_format",
     "date_order",
     "fields_differ",
@@ -50,4 +54,5 @@ __all__ = [
     "transition_allowed",
     "unique",
     "validate_schema",
+    "validation_errors",
 ]

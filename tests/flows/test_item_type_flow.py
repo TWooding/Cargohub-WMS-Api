@@ -1,11 +1,28 @@
-from types import SimpleNamespace
-
 import pytest
 
 from app.backend.checks import Conflict, InvalidInput, NotFound
 from app.backend.flows.item_type_flow import ItemTypeFlow
-from app.backend.models import Item, ItemType
+from app.backend.models import Item, ItemRead, ItemType
 from tests.fakes import FakeRepository, FakeUnitOfWork
+
+
+def _item(code: str, item_type_id: int) -> Item:
+    return Item(
+        item_line_id=1,
+        item_group_id=1,
+        item_type_id=item_type_id,
+        supplier_id=1,
+        item_code=code,
+        description="Doos",
+        barcode="123",
+        model_number="M1",
+        commodity_code="C1",
+        unit_weight=1.5,
+        case_size=1,
+        order_multiple=1,
+        packaging_type="box",
+        supplier_sku="S1",
+    )
 
 
 @pytest.fixture
@@ -20,8 +37,8 @@ def uow():
             ),
             Item: FakeRepository(
                 [
-                    SimpleNamespace(id=None, item_type_id=2, item_code="P1"),
-                    SimpleNamespace(id=None, item_type_id=2, item_code="P2"),
+                    _item("P1", item_type_id=2),
+                    _item("P2", item_type_id=2),
                 ]
             ),
         }
@@ -82,7 +99,9 @@ def test_delete_with_items(flow, uow):
 
 
 def test_items(flow):
-    assert [i.item_code for i in flow.items(2)] == ["P1", "P2"]
+    items = flow.items(2)
+    assert all(isinstance(i, ItemRead) for i in items)
+    assert [i.item_code for i in items] == ["P1", "P2"]
     assert flow.items(1) == []
 
 

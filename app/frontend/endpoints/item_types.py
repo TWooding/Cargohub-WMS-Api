@@ -1,11 +1,8 @@
-from typing import Any
-
 from fastapi import APIRouter, Depends, Query, status
 
 from app.backend.flows.item_type_flow import ItemTypeFlow
 from app.backend.flows.unit_of_work import SqlUnitOfWork, get_uow
-from app.backend.models import ItemTypeCreate, ItemTypeRead, ItemTypeUpdate
-from app.frontend.endpoints._flow import body_schema
+from app.backend.models import ItemRead, ItemTypeCreate, ItemTypeRead, ItemTypeUpdate
 
 router = APIRouter(prefix="/item_types", tags=["item_types"])
 
@@ -32,7 +29,11 @@ def get_item_type(item_type_id: int, flow: ItemTypeFlow = Depends(get_flow)):
     return flow.get(item_type_id)
 
 
-@router.get("/{item_type_id}/items", summary="Items van producttype")
+@router.get(
+    "/{item_type_id}/items",
+    response_model=list[ItemRead],
+    summary="Items van producttype",
+)
 def list_item_type_items(
     item_type_id: int,
     offset: int = Query(0, ge=0),
@@ -48,9 +49,8 @@ def list_item_type_items(
     response_model=ItemTypeRead,
     status_code=status.HTTP_201_CREATED,
     summary="Producttype aanmaken",
-    openapi_extra=body_schema(ItemTypeCreate),
 )
-def create_item_type(data: dict[str, Any], flow: ItemTypeFlow = Depends(get_flow)):
+def create_item_type(data: ItemTypeCreate, flow: ItemTypeFlow = Depends(get_flow)):
     """Maak een nieuw producttype aan."""
     return flow.create(data)
 
@@ -59,11 +59,10 @@ def create_item_type(data: dict[str, Any], flow: ItemTypeFlow = Depends(get_flow
     "/{item_type_id}",
     response_model=ItemTypeRead,
     summary="Producttype bijwerken",
-    openapi_extra=body_schema(ItemTypeUpdate),
 )
 def update_item_type(
     item_type_id: int,
-    data: dict[str, Any],
+    data: ItemTypeUpdate,
     flow: ItemTypeFlow = Depends(get_flow),
 ):
     """Werk een bestaand producttype bij."""
