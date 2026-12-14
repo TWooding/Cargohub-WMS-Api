@@ -27,13 +27,27 @@ def repo(request, session):
     return FakeRepository()
 
 
-def test_add_get_and_find(repo):
+def test_add_assigns_id(repo):
+    assert repo.add(_warehouse("A1")).id is not None
+
+
+def test_get_returns_record(repo):
     added = repo.add(_warehouse("A1"))
-    assert added.id is not None
     assert repo.get(added.id).code == "A1"
-    assert repo.find_one(code="A1").id == added.id
-    assert repo.find_one(code="nope") is None
+
+
+def test_get_unknown_id_returns_none(repo):
     assert repo.get(9999) is None
+
+
+def test_find_one_returns_match(repo):
+    added = repo.add(_warehouse("A1"))
+    assert repo.find_one(code="A1").id == added.id
+
+
+def test_find_one_without_match_returns_none(repo):
+    repo.add(_warehouse("A1"))
+    assert repo.find_one(code="nope") is None
 
 
 def test_list_count_and_filters(repo):
@@ -46,12 +60,21 @@ def test_list_count_and_filters(repo):
     assert repo.count(city="Gouda") == 1
 
 
-def test_update_and_delete(repo):
+def test_update_changes_field(repo):
     record = repo.add(_warehouse("A1"))
     repo.update(record, {"city": "Leiden"})
     assert repo.get(record.id).city == "Leiden"
+
+
+def test_deleted_record_is_gone(repo):
+    record = repo.add(_warehouse("A1"))
     repo.delete(record)
     assert repo.get(record.id) is None
+
+
+def test_delete_lowers_count(repo):
+    record = repo.add(_warehouse("A1"))
+    repo.delete(record)
     assert repo.count() == 0
 
 

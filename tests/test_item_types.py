@@ -33,22 +33,43 @@ def test_requires_auth(client):
     assert client.get(URL).status_code == 401
 
 
-def test_crud(client, auth_headers):
-    created = _create(client, auth_headers)
-    assert created.status_code == 201
-    type_id = created.json()["id"]
+def test_create_returns_201(client, auth_headers):
+    assert _create(client, auth_headers).status_code == 201
 
-    assert client.get(f"{URL}/{type_id}", headers=auth_headers).json()["name"] == (
-        "Single"
-    )
-    updated = client.put(
+
+def test_get_returns_created_type(client, auth_headers):
+    type_id = _create(client, auth_headers).json()["id"]
+    response = client.get(f"{URL}/{type_id}", headers=auth_headers)
+    assert response.json()["name"] == "Single"
+
+
+def test_update_changes_description(client, auth_headers):
+    type_id = _create(client, auth_headers).json()["id"]
+    response = client.put(
         f"{URL}/{type_id}", json={"description": "new"}, headers=auth_headers
     )
-    assert updated.status_code == 200
-    assert updated.json()["description"] == "new"
+    assert response.status_code == 200
+    assert response.json()["description"] == "new"
+
+
+def test_list_returns_all_types(client, auth_headers):
+    _create(client, auth_headers)
     assert len(client.get(URL, headers=auth_headers).json()) == 1
+
+
+def test_items_of_new_type_is_empty(client, auth_headers):
+    type_id = _create(client, auth_headers).json()["id"]
     assert client.get(f"{URL}/{type_id}/items", headers=auth_headers).json() == []
+
+
+def test_delete_returns_204(client, auth_headers):
+    type_id = _create(client, auth_headers).json()["id"]
     assert client.delete(f"{URL}/{type_id}", headers=auth_headers).status_code == 204
+
+
+def test_deleted_type_is_404(client, auth_headers):
+    type_id = _create(client, auth_headers).json()["id"]
+    client.delete(f"{URL}/{type_id}", headers=auth_headers)
     assert client.get(f"{URL}/{type_id}", headers=auth_headers).status_code == 404
 
 
