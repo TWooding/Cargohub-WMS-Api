@@ -24,7 +24,7 @@ Alle controles tussen endpoint en database staan in `app/backend/checks/`. Elke 
 | CHK-05 | Getalgrenzen (>0, ≥0, ≥1) | `number_bounds(value, field, gt=, ge=)` | 422 `InvalidInput` |
 | CHK-06 | Geen dubbele `item_id` in regels | `no_duplicate_items(lines, key="item_id")` | 422 `InvalidInput` |
 | CHK-07 | Statusovergang toegestaan (overgangen per model als config) | `transition_allowed(current, new, transitions)` | 409 `InvalidTransition` |
-| CHK-08 | Geen afhankelijke records bij verwijderen | `no_dependents(repo, field, id, label)` | 409 `Conflict` |
+| CHK-08 | Geen afhankelijke records bij verwijderen; variant op een aantal (bv. `quantity_on_hand` = 0) | `no_dependents(repo, field, id, label)` / `nothing_left(value, field)` | 409 `Conflict` |
 | CHK-09 | Beschermde velden (`id`, `created_at`, `updated_at`) uit body negeren | `strip_protected(data)` | – |
 | CHK-10 | Voldoende vrije voorraad (on_hand − allocated) | `sufficient_stock(on_hand, allocated, requested)` | 409 `InsufficientStock` |
 | CHK-11 | Formaat contactgegevens (e-mail, postcode, telefoon) | `contact_format(email=, zip_code=, phone=)` | 422 `InvalidInput` |
@@ -49,7 +49,7 @@ C = create, U = update, D = delete.
 | Supplier | SCRUM-143 | 04, 09, 03 code, 11 | 01 + C | 01, 08 items |
 | Item line/group/type | SCRUM-144 | 04, 09, 03 name | 01 + C | 01, 08 items |
 | Item | SCRUM-145 | 04, 09, 03 code, 02 line/group/type/supplier, 05 | 01 + C | 01, soft delete |
-| Inventory | SCRUM-146 | 04, 02 item/location, 05 ≥0 | 01 + 05 | 01, 08 on_hand > 0 |
+| Inventory | SCRUM-146 | 04, 09, 02 item/location, 05 ≥0 (upsert) | 01 (sleutel) + 05 | 01, 08 on_hand > 0 |
 | Order | SCRUM-147 | 04, 09, 02 client/ship_to/bill_to/warehouse, 13 | 01, 07 | 01 + allocatie vrijgeven |
 | Order items | SCRUM-148 | 01 order, 02 item, 05, 06, 10 | idem | – |
 | Shipment | SCRUM-149 | 04, 09, 02 order | 01, 07 | 01 |
